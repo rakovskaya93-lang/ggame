@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sonic Portal Runner 3D</title>
+<style>
+@import url('https://cdn.jsdelivr.net/fontsource/fonts/press-start-2p@latest/latin-400-normal.css');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  overflow: hidden;
+  background: #000;
+  font-family: 'Press Start 2P', monospace;
+  cursor: none;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#ui {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 30px;
+}
+
+.hud-item {
+  color: #FFD700;
+  font-size: 14px;
+  text-shadow: 0 0 10px #FFD700, 0 0 20px #FF8C00;
+  line-height: 1.8;
+}
+
+.hud-item span {
+  color: #fff;
+}
+
+#healthBar {
+  width: 200px;
+  height: 16px;
+  background: rgba(0,0,0,0.5);
+  border: 2px solid #00ff88;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 10px #00ff88;
+}
+
+#healthFill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #00ff88, #00ffcc);
+  transition: width 0.3s;
+  border-radius: 8px;
+}
+
+#portalCount {
+  color: #ff00ff;
+  text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff;
+}
+
+#startScreen, #gameOverScreen, #portalScreen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(ellipse at center, #0a0a2e 0%, #000 70%);
+  z-index: 100;
+  pointer-events: all;
+}
+
+#startScreen h1 {
+  font-size: 36px;
+  color: #00aaff;
+  text-shadow: 0 0 20px #00aaff, 0 0 40px #0066ff, 0 0 80px #0044ff;
+  margin-bottom: 10px;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+#startScreen h2 {
+  font-size: 16px;
+  color: #ff00ff;
+  text-shadow: 0 0 15px #ff00ff;
+  margin-bottom: 40px;
+}
+
+@keyframes glow {
+  from { text-shadow: 0 0 20px #00aaff, 0 0 40px #0066ff; }
+  to { text-shadow: 0 0 30px #00ccff, 0 0 60px #0088ff, 0 0 100px #0044ff; }
+}
+
+.btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 16px;
+  padding: 15px 40px;
+  border: 2px solid #00ff88;
+  background: rgba(0,255,136,0.1);
+  color: #00ff88;
+  cursor: pointer;
+  pointer-events: all;
+  text-shadow: 0 0 10px #00ff88;
+  box-shadow: 0 0 15px rgba(0,255,136,0.3);
+  transition: all 0.3s;
+  margin: 10px;
+}
+
+.btn:hover {
+  background: rgba(0,255,136,0.3);
+  box-shadow: 0 0 30px rgba(0,255,136,0.6);
+  transform: scale(1.05);
+}
+
+.controls-info {
+  color: #aaa;
+  font-size: 10px;
+  margin-top: 30px;
+  text-align: center;
+  line-height: 2.2;
+}
+
+.controls-info span {
+  color: #FFD700;
+}
+
+#gameOverScreen h1 {
+  font-size: 32px;
+  color: #ff3333;
+  text-shadow: 0 0 20px #ff3333;
+  margin-bottom: 20px;
+}
+
+#gameOverScreen .score {
+  font-size: 18px;
+  color: #FFD700;
+  text-shadow: 0 0 15px #FFD700;
+  margin-bottom: 30px;
+}
+
+#portalScreen {
+  background: radial-gradient(ellipse at center, #1a0033 0%, #000 70%);
+}
+
+#portalScreen h1 {
+  font-size: 24px;
+  color: #ff00ff;
+  text-shadow: 0 0 20px #ff00ff, 0 0 40px #aa00aa;
+  margin-bottom: 20px;
+  animation: glow2 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes glow2 {
+  from { text-shadow: 0 0 20px #ff00ff, 0 0 40px #aa00aa; }
+  to { text-shadow: 0 0 40px #ff44ff, 0 0 80px #cc00cc; }
+}
+
+#portalScreen p {
+  color: #ccaaff;
+  font-size: 12px;
+  margin-bottom: 20px;
+  text-align: center;
+  line-height: 2;
+}
+
+#mobileControls {
+  position: fixed;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  display: none;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.mobileBtn {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.mobileBtn:active {
+  background: rgba(255,255,255,0.3);
+}
+
+#mobileLeft { pointer-events: all; }
+#mobileRight { pointer-events: all; }
+#mobileJump { pointer-events: all; width: 90px; height: 90px; }
+
+@media (max-width: 768px) {
+  #mobileControls { display: flex; }
+  #startScreen h1 { font-size: 22px; }
+  #startScreen h2 { font-size: 11px; }
+  .hud-item { font-size: 10px; }
+  .controls-info { display: none; }
+}
+
+#comboDisplay {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 28px;
+  color: #FFD700;
+  text-shadow: 0 0 20px #FFD700;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+#speedLines {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 48%,
+    rgba(0,170,255,0.03) 49%,
+    transparent 50%
+  );
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <h1>⚡ SONIC ⚡</h1>
+  <h2>PORTAL RUNNER 3D</h2>
+  <button class="btn" onclick="startGame()">ИГРАТЬ</button>
+  <div class="controls-info">
+    <span>←→</span> или <span>A/D</span> — смена полосы<br>
+    <span>ПРОБЕЛ</span> или <span>↑</span> — прыжок<br>
+    Собирай кольца 🟡 и проходи через порталы 🌀<br>
+    Спаси мир от доктора Эггмана!
+  </div>
+</div>
+
+<div id="gameOverScreen" style="display:none">
+  <h1>GAME OVER</h1>
+  <div class="score">ОЧКИ: <span id="finalScore">0</span></div>
+  <div class="score">ПОРТАЛОВ: <span id="finalPortals">0</span></div>
+  <button class="btn" onclick="startGame()">ЗАНОВО</button>
+</div>
+
+<div id="portalScreen" style="display:none">
+  <h1>🌀 ПОРТАЛ 🌀</h1>
+  <p>Соник проходит через портал!<br>+500 ОЧКОВ<br>УСКОРЕНИЕ!</p>
+</div>
+
+<div id="ui">
+  <div id="hud">
+    <div class="hud-item">
+      ОЧКИ: <span id="scoreDisplay">0</span><br>
+      КОЛЬЦА: <span id="ringsDisplay">0</span><br>
+      <span id="portalCount">ПОРТАЛЫ: 0</span>
+    </div>
+    <div class="hud-item" style="text-align:right">
+      СКОРОСТЬ<br><span id="speedDisplay">1.0x</span>
+      <div id="healthBar"><div id="healthFill"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="comboDisplay"></div>
+<div id="speedLines"></div>
+
+<div id="mobileControls">
+  <div class="mobileBtn" id="mobileLeft">◀</div>
+  <div class="mobileBtn" id="mobileJump">▲</div>
+  <div class="mobileBtn" id="mobileRight">▶</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Game state
+let scene, camera, renderer, clock;
+let sonic, sonicGroup;
+let gameState = 'menu'; // menu, playing, gameover, portal
+let score = 0, rings = 0, portals = 0, health = 100;
+let speed = 0.3, baseSpeed = 0.3, maxSpeed = 0.8;
+let currentLane = 0; // -1, 0, 1
+let targetLaneX = 0;
+let isJumping = false, jumpVelocity = 0;
+let sonicY = 0.5;
+let obstacles = [], ringObjects = [], portalObjects = [], groundTiles = [];
+let spawnTimer = 0, ringTimer = 0, portalTimer = 0;
+let distanceTraveled = 0;
+let combo = 0, comboTimer = 0;
+let boostTimer = 0;
+let particles = [];
+let trailParticles = [];
+let worldRotation = 0;
+let portalEffect = 0;
+
+const LANE_WIDTH = 2.5;
+const GROUND_Y = 0;
+const GRAVITY = -0.015;
+const JUMP_FORCE = 0.28;
+
+// Initialize
+function init() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0a0a2e, 0.015);
+
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 4, 8);
+  camera.lookAt(0, 1, -5);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+  renderer.domElement.id = 'gameCanvas';
+
+  clock = new THREE.Clock();
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0x334466, 0.6);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(5, 15, 10);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.far = 100;
+  dirLight.shadow.camera.left = -20;
+  dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 20;
+  dirLight.shadow.camera.bottom = -20;
+  scene.add(dirLight);
+
+  const pointLight1 = new THREE.PointLight(0x00aaff, 1, 50);
+  pointLight1.position.set(-5, 5, -10);
+  scene.add(pointLight1);
+
+  const pointLight2 = new THREE.PointLight(0xff00ff, 0.5, 50);
+  pointLight2.position.set(5, 5, -20);
+  scene.add(pointLight2);
+
+  // Create sonic
+  createSonic();
+
+  // Create initial ground
+  createGround();
+
+  // Create skybox elements
+  createSkybox();
+
+  // Events
+  window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  // Mobile controls
+  document.getElementById('mobileLeft').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft(); });
+  document.getElementById('mobileRight').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight(); });
+  document.getElementById('mobileJump').addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+
+  // Swipe controls
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  });
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+      if (dx < 0) moveLeft(); else moveRight();
+    } else if (dy < -30) {
+      jump();
+    }
+  });
+
+  animate();
+}
+
+function createSonic() {
+  sonicGroup = new THREE.Group();
+
+  // Body (blue sphere)
+  const bodyGeo = new THREE.SphereGeometry(0.4, 16, 16);
+  const bodyMat = new THREE.MeshPhongMaterial({ color: 0x1155cc, emissive: 0x0033aa, emissiveIntensity: 0.3, shininess: 100 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.y = 0.4;
+  body.castShadow = true;
+  sonicGroup.add(body);
+
+  // Head
+  const headGeo = new THREE.SphereGeometry(0.35, 16, 16);
+  const headMat = new THREE.MeshPhongMaterial({ color: 0x2266dd, emissive: 0x0044bb, emissiveIntensity: 0.2, shininess: 100 });
+  const head = new THREE.Mesh(headGeo, headMat);
+  head.position.set(0, 0.85, -0.05);
+  head.castShadow = true;
+  sonicGroup.add(head);
+
+  // Spikes (hair)
+  for (let i = 0; i < 5; i++) {
+    const spikeGeo = new THREE.ConeGeometry(0.12, 0.5, 6);
+    const spikeMat = new THREE.MeshPhongMaterial({ color: 0x0044cc, emissive: 0x0022aa, emissiveIntensity: 0.4 });
+    const spike = new THREE.Mesh(spikeGeo, spikeMat);
+    spike.position.set(0, 0.9 + i * 0.02, 0.2 + i * 0.15);
+    spike.rotation.x = -0.5 - i * 0.2;
+    spike.rotation.z = (i - 2) * 0.15;
+    sonicGroup.add(spike);
+  }
+
+  // Eyes
+  const eyeGeo = new THREE.SphereGeometry(0.1, 8, 8);
+  const eyeWhiteMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+  const eyePupilMat = new THREE.MeshPhongMaterial({ color: 0x00aa00, emissive: 0x006600, emissiveIntensity: 0.5 });
+
+  const leftEye = new THREE.Mesh(eyeGeo, eyeWhiteMat);
+  leftEye.position.set(-0.12, 0.9, -0.28);
+  leftEye.scale.set(1, 1.2, 0.6);
+  sonicGroup.add(leftEye);
+
+  const rightEye = new THREE.Mesh(eyeGeo, eyeWhiteMat);
+  rightEye.position.set(0.12, 0.9, -0.28);
+  rightEye.scale.set(1, 1.2, 0.6);
+  sonicGroup.add(rightEye);
+
+  const pupilGeo = new THREE.SphereGeometry(0.05, 8, 8);
+  const leftPupil = new THREE.Mesh(pupilGeo, eyePupilMat);
+  leftPupil.position.set(-0.12, 0.88, -0.34);
+  sonicGroup.add(leftPupil);
+
+  const rightPupil = new THREE.Mesh(pupilGeo, eyePupilMat);
+  rightPupil.position.set(0.12, 0.88, -0.34);
+  sonicGroup.add(rightPupil);
+
+  // Shoes
+  const shoeGeo = new THREE.SphereGeometry(0.18, 8, 8);
+  const shoeMat = new THREE.MeshPhongMaterial({ color: 0xff0000, emissive: 0xaa0000, emissiveIntensity: 0.3 });
+  const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  leftShoe.position.set(-0.15, 0.05, 0);
+  leftShoe.scale.set(1, 0.6, 1.4);
+  sonicGroup.add(leftShoe);
+
+  const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  rightShoe.position.set(0.15, 0.05, 0);
+  rightShoe.scale.set(1, 0.6, 1.4);
+  sonicGroup.add(rightShoe);
+
+  // Glove hint (arms)
+  const armGeo = new THREE.SphereGeometry(0.1, 8, 8);
+  const armMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+  const leftArm = new THREE.Mesh(armGeo, armMat);
+  leftArm.position.set(-0.4, 0.4, -0.1);
+  sonicGroup.add(leftArm);
+  const rightArm = new THREE.Mesh(armGeo, armMat);
+  rightArm.position.set(0.4, 0.4, -0.1);
+  sonicGroup.add(rightArm);
+
+  // Glow effect
+  const glowGeo = new THREE.SphereGeometry(0.7, 16, 16);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x0088ff, transparent: true, opacity: 0.1 });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.position.y = 0.5;
+  sonicGroup.add(glow);
+  sonicGroup.glowMesh = glow;
+
+  sonicGroup.position.set(0, 0, 0);
+  scene.add(sonicGroup);
+  sonic = sonicGroup;
+}
+
+function createGround() {
+  // Main track
+  for (let i = 0; i < 30; i++) {
+    const tileGeo = new THREE.BoxGeometry(8, 0.3, 5);
+    const tileMat = new THREE.MeshPhongMaterial({
+      color: i % 2 === 0 ? 0x1a1a3e : 0x151535,
+      emissive: 0x0a0a20,
+      emissiveIntensity: 0.2
+    });
+    const tile = new THREE.Mesh(tileGeo, tileMat);
+    tile.position.set(0, -0.15, -i * 5);
+    tile.receiveShadow = true;
+    scene.add(tile);
+    groundTiles.push(tile);
+
+    // Lane markers
+    for (let l = -1; l <= 1; l++) {
+      const markerGeo = new THREE.BoxGeometry(0.05, 0.02, 4.5);
+      const markerMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.3 });
+      const marker = new THREE.Mesh(markerGeo, markerMat);
+      marker.position.set(l * LANE_WIDTH, 0.01, -i * 5);
+      scene.add(marker);
+      tile.userData.markers = tile.userData.markers || [];
+      tile.userData.markers.push(marker);
+    }
+
+    // Side glow
+    const sideGeoL = new THREE.BoxGeometry(0.1, 0.5, 5);
+    const sideMatL = new THREE.MeshBasicMaterial({ color: 0x00ff88, transparent: true, opacity: 0.4 });
+    const sideL = new THREE.Mesh(sideGeoL, sideMatL);
+    sideL.position.set(-4, 0.1, -i * 5);
+    scene.add(sideL);
+    tile.userData.sideL = sideL;
+
+    const sideR = new THREE.Mesh(sideGeoL.clone(), sideMatL.clone());
+    sideR.position.set(4, 0.1, -i * 5);
+    scene.add(sideR);
+    tile.userData.sideR = sideR;
+  }
+}
+
+function createSkybox() {
+  // Stars
+  const starsGeo = new THREE.BufferGeometry();
+  const starsCount = 2000;
+  const positions = new Float32Array(starsCount * 3);
+  for (let i = 0; i < starsCount; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 200;
+    positions[i * 3 + 1] = Math.random() * 80 + 10;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 200 - 50;
+  }
+  starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.3, transparent: true, opacity: 0.8 });
+  const stars = new THREE.Points(starsGeo, starsMat);
+  scene.add(stars);
+
+  // Distant buildings
+  for (let i = 0; i < 20; i++) {
+    const h = Math.random() * 15 + 5;
+    const buildGeo = new THREE.BoxGeometry(Math.random() * 3 + 1, h, Math.random() * 3 + 1);
+    const buildMat = new THREE.MeshPhongMaterial({
+      color: 0x111133,
+      emissive: Math.random() > 0.5 ? 0x001144 : 0x110033,
+      emissiveIntensity: 0.3
+    });
+    const building = new THREE.Mesh(buildGeo, buildMat);
+    const side = Math.random() > 0.5 ? 1 : -1;
+    building.position.set(side * (15 + Math.random() * 20), h / 2, -Math.random() * 150);
+    scene.add(building);
+
+    // Windows
+    const winGeo = new THREE.BoxGeometry(0.3, 0.3, 0.1);
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.6 });
+    for (let w = 0; w < 5; w++) {
+      const win = new THREE.Mesh(winGeo, winMat);
+      win.position.set(
+        building.position.x + (Math.random() - 0.5) * 2,
+        Math.random() * h,
+        building.position.z + (Math.random() > 0.5 ? 1 : -1) * 1.5
+      );
+      scene.add(win);
+    }
+  }
+}
+
+function createRing(z) {
+  const ringGeo = new THREE.TorusGeometry(0.3, 0.08, 8, 16);
+  const ringMat = new THREE.MeshPhongMaterial({
+    color: 0xFFD700,
+    emissive: 0xFFAA00,
+    emissiveIntensity: 0.6,
+    shininess: 100
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  const lane = Math.floor(Math.random() * 3) - 1;
+  ring.position.set(lane * LANE_WIDTH, 1 + Math.random() * 0.5, z);
+  ring.userData.type = 'ring';
+  ring.userData.lane = lane;
+  ring.castShadow = true;
+
+  // Glow
+  const glowGeo = new THREE.SphereGeometry(0.4, 8, 8);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xFFDD00, transparent: true, opacity: 0.15 });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  ring.add(glow);
+
+  scene.add(ring);
+  ringObjects.push(ring);
+}
+
+function createObstacle(z) {
+  const type = Math.random();
+  let obstacle;
+
+  if (type < 0.4) {
+    // Badnik (enemy robot)
+    const group = new THREE.Group();
+    const bodyGeo = new THREE.SphereGeometry(0.4, 8, 8);
+    const bodyMat = new THREE.MeshPhongMaterial({ color: 0xcc2222, emissive: 0x880000, emissiveIntensity: 0.3 });
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.position.y = 0.5;
+    group.add(body);
+
+    // Eyes
+    const eyeGeo = new THREE.SphereGeometry(0.1, 6, 6);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+    const eye1 = new THREE.Mesh(eyeGeo, eyeMat);
+    eye1.position.set(-0.15, 0.6, -0.3);
+    group.add(eye1);
+    const eye2 = new THREE.Mesh(eyeGeo, eyeMat);
+    eye2.position.set(0.15, 0.6, -0.3);
+    group.add(eye2);
+
+    // Spikes
+    for (let i = 0; i < 4; i++) {
+      const spikeGeo = new THREE.ConeGeometry(0.08, 0.3, 4);
+      const spikeMat = new THREE.MeshPhongMaterial({ color: 0x888888 });
+      const spike = new THREE.Mesh(spikeGeo, spikeMat);
+      spike.position.set(Math.cos(i * Math.PI / 2) * 0.35, 0.5, Math.sin(i * Math.PI / 2) * 0.35);
+      spike.lookAt(new THREE.Vector3(Math.cos(i * Math.PI / 2) * 2, 0.5, Math.sin(i * Math.PI / 2) * 2));
+      group.add(spike);
+    }
+
+    const lane = Math.floor(Math.random() * 3) - 1;
+    group.position.set(lane * LANE_WIDTH, 0, z);
+    group.userData.type = 'obstacle';
+    group.userData.lane = lane;
+    obstacle = group;
+  } else if (type < 0.7) {
+    // Barrier
+    const lane = Math.floor(Math.random() * 3) - 1;
+    const barrierGeo = new THREE.BoxGeometry(2, 1.2, 0.5);
+    const barrierMat = new THREE.MeshPhongMaterial({ color: 0xff4400, emissive: 0xaa2200, emissiveIntensity: 0.3 });
+    obstacle = new THREE.Mesh(barrierGeo, barrierMat);
+    obstacle.position.set(lane * LANE_WIDTH, 0.6, z);
+    obstacle.userData.type = 'obstacle';
+    obstacle.userData.lane = lane;
+
+    // Warning stripes
+    const stripeGeo = new THREE.BoxGeometry(2.02, 0.1, 0.52);
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+    for (let s = 0; s < 3; s++) {
+      const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+      stripe.position.y = -0.4 + s * 0.4;
+      obstacle.add(stripe);
+    }
+  } else {
+    // Low barrier (need to jump)
+    const lane = Math.floor(Math.random() * 3) - 1;
+    const barrierGeo = new THREE.BoxGeometry(2.2, 0.4, 0.8);
+    const barrierMat = new THREE.MeshPhongMaterial({ color: 0xff6600, emissive: 0xcc3300, emissiveIntensity: 0.2 });
+    obstacle = new THREE.Mesh(barrierGeo, barrierMat);
+    obstacle.position.set(lane * LANE_WIDTH, 0.2, z);
+    obstacle.userData.type = 'low_obstacle';
+    obstacle.userData.lane = lane;
+  }
+
+  obstacle.castShadow = true;
+  scene.add(obstacle);
+  obstacles.push(obstacle);
+}
+
+function createPortal(z) {
+  const group = new THREE.Group();
+
+  // Portal ring
+  const portalGeo = new THREE.TorusGeometry(1.5, 0.15, 16, 32);
+  const portalMat = new THREE.MeshPhongMaterial({
+    color: 0xff00ff,
+    emissive: 0xaa00ff,
+    emissiveIntensity: 0.8,
+    transparent: true,
+    opacity: 0.9
+  });
+  const portalRing = new THREE.Mesh(portalGeo, portalMat);
+  group.add(portalRing);
+
+  // Inner glow
+  const innerGeo = new THREE.CircleGeometry(1.4, 32);
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0x8800ff,
+    transparent: true,
+    opacity: 0.3,
+    side: THREE.DoubleSide
+  });
+  const inner = new THREE.Mesh(innerGeo, innerMat);
+  group.add(inner);
+
+  // Outer glow
+  const outerGeo = new THREE.TorusGeometry(1.7, 0.3, 8, 32);
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: 0xff44ff,
+    transparent: true,
+    opacity: 0.15
+  });
+  const outer = new THREE.Mesh(outerGeo, outerMat);
+  group.add(outer);
+
+  // Particle ring
+  for (let i = 0; i < 12; i++) {
+    const pGeo = new THREE.SphereGeometry(0.08, 4, 4);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xff88ff, transparent: true, opacity: 0.7 });
+    const p = new THREE.Mesh(pGeo, pMat);
+    const angle = (i / 12) * Math.PI * 2;
+    p.position.set(Math.cos(angle) * 1.5, Math.sin(angle) * 1.5, 0);
+    p.userData.angle = angle;
+    p.userData.radius = 1.5;
+    group.add(p);
+  }
+
+  const lane = Math.floor(Math.random() * 3) - 1;
+  group.position.set(lane * LANE_WIDTH, 1.5, z);
+  group.userData.type = 'portal';
+  group.userData.lane = lane;
+
+  scene.add(group);
+  portalObjects.push(group);
+}
+
+function spawnTrailParticle() {
+  if (gameState !== 'playing') return;
+  const geo = new THREE.SphereGeometry(0.06, 4, 4);
+  const mat = new THREE.MeshBasicMaterial({
+    color: boostTimer > 0 ? 0xff44ff : 0x00aaff,
+    transparent: true,
+    opacity: 0.6
+  });
+  const p = new THREE.Mesh(geo, mat);
+  p.position.set(
+    sonic.position.x + (Math.random() - 0.5) * 0.3,
+    sonicY + 0.2 + (Math.random() - 0.5) * 0.3,
+    sonic.position.z + 0.5 + Math.random() * 0.3
+  );
+  p.userData.life = 1.0;
+  p.userData.vy = Math.random() * 0.02;
+  scene.add(p);
+  trailParticles.push(p);
+}
+
+function spawnCollectParticle(pos, color) {
+  for (let i = 0; i < 8; i++) {
+    const geo = new THREE.SphereGeometry(0.05, 4, 4);
+    const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 1 });
+    const p = new THREE.Mesh(geo, mat);
+    p.position.copy(pos);
+    p.userData.life = 1.0;
+    p.userData.vx = (Math.random() - 0.5) * 0.15;
+    p.userData.vy = Math.random() * 0.15;
+    p.userData.vz = (Math.random() - 0.5) * 0.15;
+    scene.add(p);
+    particles.push(p);
+  }
+}
+
+function showCombo(text) {
+  const el = document.getElementById('comboDisplay');
+  el.textContent = text;
+  el.style.opacity = '1';
+  el.style.transform = 'translate(-50%, -50%) scale(1.2)';
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, -50%) scale(0.8)';
+  }, 800);
+}
+
+function moveLeft() {
+  if (gameState !== 'playing') return;
+  if (currentLane > -1) {
+    currentLane--;
+    targetLaneX = currentLane * LANE_WIDTH;
+  }
+}
+
+function moveRight() {
+  if (gameState !== 'playing') return;
+  if (currentLane < 1) {
+    currentLane++;
+    targetLaneX = currentLane * LANE_WIDTH;
+  }
+}
+
+function jump() {
+  if (gameState !== 'playing') return;
+  if (!isJumping) {
+    isJumping = true;
+    jumpVelocity = JUMP_FORCE;
+  }
+}
+
+const keys = {};
+function onKeyDown(e) {
+  if (keys[e.code]) return;
+  keys[e.code] = true;
+
+  if (gameState === 'playing') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+      jump();
+    }
+  }
+}
+
+function onKeyUp(e) {
+  keys[e.code] = false;
+}
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('portalScreen').style.display = 'none';
+
+  // Clear old objects
+  obstacles.forEach(o => scene.remove(o));
+  ringObjects.forEach(r => scene.remove(r));
+  portalObjects.forEach(p => scene.remove(p));
+  particles.forEach(p => scene.remove(p));
+  trailParticles.forEach(p => scene.remove(p));
+  obstacles = [];
+  ringObjects = [];
+  portalObjects = [];
+  particles = [];
+  trailParticles = [];
+
+  score = 0;
+  rings = 0;
+  portals = 0;
+  health = 100;
+  speed = baseSpeed;
+  currentLane = 0;
+  targetLaneX = 0;
+  sonicY = 0.5;
+  isJumping = false;
+  jumpVelocity = 0;
+  distanceTraveled = 0;
+  spawnTimer = 0;
+  ringTimer = 0;
+  portalTimer = 0;
+  combo = 0;
+  comboTimer = 0;
+  boostTimer = 0;
+  portalEffect = 0;
+
+  sonic.position.set(0, 0, 0);
+  sonic.rotation.set(0, 0, 0);
+
+  updateHUD();
+  gameState = 'playing';
+}
+
+function gameOver() {
+  gameState = 'gameover';
+  document.getElementById('gameOverScreen').style.display = 'flex';
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalPortals').textContent = portals;
+}
+
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('ringsDisplay').textContent = rings;
+  document.getElementById('portalCount').textContent = 'ПОРТАЛЫ: ' + portals;
+  document.getElementById('speedDisplay').textContent = (speed / baseSpeed).toFixed(1) + 'x';
+  document.getElementById('healthFill').style.width = health + '%';
+
+  if (health < 30) {
+    document.getElementById('healthFill').style.background = 'linear-gradient(90deg, #ff3333, #ff6666)';
+  } else if (health < 60) {
+    document.getElementById('healthFill').style.background = 'linear-gradient(90deg, #ffaa00, #ffcc00)';
+  } else {
+    document.getElementById('healthFill').style.background = 'linear-gradient(90deg, #00ff88, #00ffcc)';
+  }
+}
+
+function checkCollisions() {
+  const sonicBox = new THREE.Box3().setFromObject(sonic);
+  sonicBox.min.x += 0.2;
+  sonicBox.max.x -= 0.2;
+  sonicBox.min.z += 0.2;
+  sonicBox.max.z -= 0.2;
+
+  // Rings
+  for (let i = ringObjects.length - 1; i >= 0; i--) {
+    const ring = ringObjects[i];
+    const ringBox = new THREE.Box3().setFromObject(ring);
+
+    if (sonicBox.intersectsBox(ringBox)) {
+      spawnCollectParticle(ring.position.clone(), 0xFFD700);
+      scene.remove(ring);
+      ringObjects.splice(i, 1);
+      rings++;
+      score += 10;
+      combo++;
+      comboTimer = 2;
+
+      if (combo >= 10) {
+        score += 50;
+        showCombo('🌟 COMBO x' + combo + '! +50');
+      } else if (combo >= 5) {
+        showCombo('✨ COMBO x' + combo + '!');
+      }
+    }
+  }
+
+  // Obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const obs = obstacles[i];
+    const obsBox = new THREE.Box3().setFromObject(obs);
+
+    if (sonicBox.intersectsBox(obsBox)) {
+      if (obs.userData.type === 'low_obstacle' && sonicY > 0.8) {
+        // Jumped over low obstacle
+        score += 20;
+        showCombo('🦔 ПРЫЖОК! +20');
+        scene.remove(obs);
+        obstacles.splice(i, 1);
+        continue;
+      }
+
+      // Hit!
+      spawnCollectParticle(obs.position.clone(), 0xff3333);
+      scene.remove(obs);
+      obstacles.splice(i, 1);
+
+      if (rings > 0) {
+        const lostRings = Math.min(rings, Math.floor(rings * 0.5));
+        rings -= lostRings;
+        health -= 15;
+        showCombo('💥 -' + lostRings + ' КОЛЕЦ!');
+      } else {
+        health -= 30;
+        showCombo('💥 УДАР!');
+      }
+
+      // Flash effect
+      sonic.children[0].material.emissive.setHex(0xff0000);
+      setTimeout(() => {
+        if (sonic.children[0]) sonic.children[0].material.emissive.setHex(0x0033aa);
+      }, 200);
+
+      if (health <= 0) {
+        gameOver();
+        return;
+      }
+    }
+  }
+
+  // Portals
+  for (let i = portalObjects.length - 1; i >= 0; i--) {
+    const portal = portalObjects[i];
+    const portalBox = new THREE.Box3().setFromObject(portal);
+
+    if (sonicBox.intersectsBox(portalBox)) {
+      spawnCollectParticle(portal.position.clone(), 0xff00ff);
+      scene.remove(portal);
+      portalObjects.splice(i, 1);
+
+      portals++;
+      score += 500;
+      boostTimer = 5;
+      portalEffect = 2;
+      health = Math.min(100, health + 20);
+
+      showCombo('🌀 ПОРТАЛ! +500 УСКОРЕНИЕ!');
+
+      // Show portal screen briefly
+      document.getElementById('portalScreen').style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('portalScreen').style.display = 'none';
+      }, 1500);
+    }
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = clock.getDelta();
+  const time = clock.getElapsedTime();
+
+  if (gameState === 'playing') {
+    // Speed management
+    const currentMaxSpeed = boostTimer > 0 ? maxSpeed * 1.5 : maxSpeed;
+    speed = Math.min(speed + 0.00005, currentMaxSpeed);
+    if (boostTimer > 0) {
+      boostTimer -= delta;
+      speed = maxSpeed * 1.3;
+    }
+
+    distanceTraveled += speed;
+    score += Math.floor(speed * 2);
+
+    // Move sonic laterally
+    const lerpSpeed = 0.15;
+    sonic.position.x += (targetLaneX - sonic.position.x) * lerpSpeed;
+
+    // Jump physics
+    if (isJumping) {
+      jumpVelocity += GRAVITY;
+      sonicY += jumpVelocity;
+      if (sonicY <= 0.5) {
+        sonicY = 0.5;
+        isJumping = false;
+        jumpVelocity = 0;
+      }
+    }
+    sonic.position.y = sonicY - 0.5;
+
+    // Sonic rotation (running animation)
+    sonic.rotation.x -= speed * 2;
+
+    // Sonic tilt when moving lanes
+    const tiltTarget = (targetLaneX - sonic.position.x) * 0.3;
+    sonic.rotation.z += (tiltTarget - sonic.rotation.z) * 0.1;
+
+    // Glow pulse
+    if (sonic.glowMesh) {
+      sonic.glowMesh.material.opacity = 0.1 + Math.sin(time * 5) * 0.05;
+      if (boostTimer > 0) {
+        sonic.glowMesh.material.color.setHex(0xff00ff);
+        sonic.glowMesh.scale.setScalar(1.3 + Math.sin(time * 10) * 0.2);
+      } else {
+        sonic.glowMesh.material.color.setHex(0x0088ff);
+        sonic.glowMesh.scale.setScalar(1);
+      }
+    }
+
+    // Move ground tiles
+    groundTiles.forEach(tile => {
+      tile.position.z += speed;
+      if (tile.userData.markers) {
+        tile.userData.markers.forEach(m => m.position.z += speed);
+      }
+      if (tile.userData.sideL) {
+        tile.userData.sideL.position.z += speed;
+        tile.userData.sideR.position.z += speed;
+      }
+      if (tile.position.z > 10) {
+        tile.position.z -= 150;
+        if (tile.userData.markers) {
+          tile.userData.markers.forEach(m => m.position.z -= 150);
+        }
+        if (tile.userData.sideL) {
+          tile.userData.sideL.position.z -= 150;
+          tile.userData.sideR.position.z -= 150;
+        }
+      }
+    });
+
+    // Move and animate rings
+    for (let i = ringObjects.length - 1; i >= 0; i--) {
+      const ring = ringObjects[i];
+      ring.position.z += speed;
+      ring.rotation.y += 0.05;
+      ring.rotation.x = Math.sin(time * 3 + i) * 0.2;
+      ring.position.y = 1 + Math.sin(time * 2 + i * 0.5) * 0.15;
+
+      if (ring.position.z > 10) {
+        scene.remove(ring);
+        ringObjects.splice(i, 1);
+      }
+    }
+
+    // Move obstacles
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const obs = obstacles[i];
+      obs.position.z += speed;
+
+      if (obs.userData.type === 'obstacle') {
+        obs.rotation.y += 0.03;
+      }
+
+      if (obs.position.z > 10) {
+        scene.remove(obs);
+        obstacles.splice(i, 1);
+      }
+    }
+
+    // Move portals
+    for (let i = portalObjects.length - 1; i >= 0; i--) {
+      const portal = portalObjects[i];
+      portal.position.z += speed;
+      portal.rotation.z += 0.02;
+
+      // Animate portal particles
+      portal.children.forEach(child => {
+        if (child.userData.angle !== undefined) {
+          child.userData.angle += 0.03;
+          child.position.x = Math.cos(child.userData.angle) * child.userData.radius;
+          child.position.y = Math.sin(child.userData.angle) * child.userData.radius;
+        }
+      });
+
+      // Pulse
+      const pulse = 1 + Math.sin(time * 4) * 0.1;
+      portal.scale.setScalar(pulse);
+
+      if (portal.position.z > 10) {
+        scene.remove(portal);
+        portalObjects.splice(i, 1);
+      }
+    }
+
+    // Spawn objects
+    spawnTimer += delta;
+    ringTimer += delta;
+    portalTimer += delta;
+
+    if (spawnTimer > 1.5 / (speed / baseSpeed)) {
+      spawnTimer = 0;
+      createObstacle(-80 - Math.random() * 20);
+    }
+
+    if (ringTimer > 0.6) {
+      ringTimer = 0;
+      // Spawn ring pattern
+      const pattern = Math.random();
+      if (pattern < 0.3) {
+        // Line of rings
+        const lane = Math.floor(Math.random() * 3) - 1;
+        for (let r = 0; r < 5; r++) {
+          const ring = createSingleRing(lane, -80 - r * 3);
+        }
+      } else if (pattern < 0.6) {
+        // Arc of rings
+        for (let r = 0; r < 5; r++) {
+          const lane = r - 2;
+          if (lane >= -1 && lane <= 1) {
+            createSingleRing(lane, -80 - Math.abs(r - 2) * 2);
+          }
+        }
+      } else {
+        createRing(-80 - Math.random() * 10);
+        createRing(-85 - Math.random() * 10);
+      }
+    }
+
+    if (portalTimer > 15 + Math.random() * 10) {
+      portalTimer = 0;
+      createPortal(-90);
+    }
+
+    // Trail particles
+    if (Math.random() < 0.4) {
+      spawnTrailParticle();
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.userData.life -= delta * 2;
+      p.position.x += p.userData.vx;
+      p.position.y += p.userData.vy;
+      p.position.z += p.userData.vz;
+      p.userData.vy -= 0.005;
+      p.material.opacity = p.userData.life;
+      p.scale.setScalar(p.userData.life);
+
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        particles.splice(i, 1);
+      }
+    }
+
+    for (let i = trailParticles.length - 1; i >= 0; i--) {
+      const p = trailParticles[i];
+      p.userData.life -= delta * 3;
+      p.position.y += p.userData.vy;
+      p.position.z += speed * 0.5;
+      p.material.opacity = p.userData.life * 0.6;
+      p.scale.setScalar(p.userData.life);
+
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        trailParticles.splice(i, 1);
+      }
+    }
+
+    // Combo timer
+    if (comboTimer > 0) {
+      comboTimer -= delta;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    // Portal effect
+    if (portalEffect > 0) {
+      portalEffect -= delta;
+      scene.fog.density = 0.015 + Math.sin(time * 10) * 0.01;
+    } else {
+      scene.fog.density = 0.015;
+    }
+
+    // Camera follow
+    camera.position.x += (sonic.position.x * 0.3 - camera.position.x) * 0.05;
+    camera.position.y = 4 + sonicY * 0.3 + Math.sin(time * 2) * 0.05;
+
+    // Speed lines effect
+    const speedRatio = speed / baseSpeed;
+    document.getElementById('speedLines').style.opacity = Math.min((speedRatio - 1) * 0.5, 0.5);
+
+    // Check collisions
+    checkCollisions();
+
+    // Update HUD
+    updateHUD();
+  }
+
+  // Menu animation
+  if (gameState === 'menu') {
+    sonic.rotation.y = Math.sin(time) * 0.3;
+    sonic.position.y = Math.sin(time * 2) * 0.2;
+    camera.position.x = Math.sin(time * 0.5) * 2;
+  }
+
+  renderer.render(scene, camera);
+}
+
+function createSingleRing(lane, z) {
+  const ringGeo = new THREE.TorusGeometry(0.3, 0.08, 8, 16);
+  const ringMat = new THREE.MeshPhongMaterial({
+    color: 0xFFD700,
+    emissive: 0xFFAA00,
+    emissiveIntensity: 0.6,
+    shininess: 100
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.set(lane * LANE_WIDTH, 1.2, z);
+  ring.userData.type = 'ring';
+  ring.userData.lane = lane;
+
+  const glowGeo = new THREE.SphereGeometry(0.4, 8, 8);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xFFDD00, transparent: true, opacity: 0.15 });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  ring.add(glow);
+
+  scene.add(ring);
+  ringObjects.push(ring);
+  return ring;
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// Start
+init();
+</script>
+</body>
+</html>
